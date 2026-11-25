@@ -22,7 +22,7 @@ app.use((req, res, next) => {
     next()
 })
 
-const startServer = async (): Promise<void> => {
+const startServer = async () => {
     try {
         const database = await connectMongo()
         const clientes = database.collection<clienteT>("clientes")
@@ -57,7 +57,6 @@ const startServer = async (): Promise<void> => {
                 res.status(400).json({ error: "El cuerpo de la petición no es un JSON válido" })
                 return
             }
-            console.error("Error inesperado:", error)
             res.status(500).json({ error: "Error inesperado" })
         })
 
@@ -67,7 +66,6 @@ const startServer = async (): Promise<void> => {
         })
     } catch (error) {
         console.error("No se ha podido iniciar el servidor:", error)
-        process.exitCode = 1
     }
 }
 

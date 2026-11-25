@@ -1,6 +1,6 @@
 import type { Request, Response } from "express"
 import type { ClientSession, Collection, Filter, MongoClient } from "mongodb"
-import { MongoServerError, ObjectId } from "mongodb"
+import { ObjectId } from "mongodb"
 import { clientesCollection } from "./clientes.controllers.js"
 import type { cuentaT, movimientoT } from "../models/models.js"
 
@@ -14,20 +14,17 @@ class ErrorReglaNegocio extends Error {
     }
 }
 
-export const configCollection = (coleccion: Collection<cuentaT>): void => {
+export const configCollection = (coleccion: Collection<cuentaT>) => {
     cuentasCollection = coleccion
 }
 
-export const configMovimientosCollection = (coleccion: Collection<movimientoT>): void => {
+export const configMovimientosCollection = (coleccion: Collection<movimientoT>) => {
     movimientosCollection = coleccion
 }
 
-export const configMongoClient = (client: MongoClient): void => {
+export const configMongoClient = (client: MongoClient) => {
     mongoClient = client
 }
-
-const esDuplicado = (error: unknown): boolean =>
-    error instanceof MongoServerError && error.code === 11000
 
 const convertirLetras = (valor: string): string =>
     valor.replace(/[A-Z]/g, letra => String(letra.charCodeAt(0) - 55))
@@ -142,6 +139,7 @@ export const altaCuenta = async (req: Request, res: Response): Promise<void> => 
             creadaEn: new Date().toISOString()
         }
         let cuentaId: ObjectId | undefined
+        let ibanRepetido = false
         const session = mongoClient.startSession()
         try {
             await session.withTransaction(async () => {
@@ -162,18 +160,27 @@ export const altaCuenta = async (req: Request, res: Response): Promise<void> => 
                     throw new ErrorReglaNegocio(409, "El cliente ya tiene 3 cuentas no cerradas")
                 }
 
+                const ibanExistente = await cuentasCollection.findOne(
+                    { iban: nuevaCuenta.iban },
+                    { session }
+                )
+                if (ibanExistente) {
+                    ibanRepetido = true
+                    throw new Error("IBAN repetido")
+                }
+
                 const resultado = await cuentasCollection.insertOne(nuevaCuenta, { session })
                 cuentaId = resultado.insertedId
             })
             res.status(201).json({ _id: cuentaId, ...nuevaCuenta })
             return
         } catch (error) {
-            if (esDuplicado(error) && intento < 4) continue
+            if (ibanRepetido && intento < 4) continue
             if (error instanceof ErrorReglaNegocio) {
                 res.status(error.status).json({ error: error.message })
                 return
             }
-            if (esDuplicado(error)) {
+            if (ibanRepetido) {
                 res.status(500).json({ error: "No se pudo generar un IBAN único tras varios intentos" })
                 return
             }

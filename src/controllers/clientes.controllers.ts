@@ -1,16 +1,13 @@
 import type { Request, Response } from "express"
 import type { Collection } from "mongodb"
-import { MongoServerError, ObjectId } from "mongodb"
+import { ObjectId } from "mongodb"
 import type { clienteT } from "../models/models.js"
 
 export let clientesCollection: Collection<clienteT>
 
-export const configCollection = (coleccion: Collection<clienteT>): void => {
+export const configCollection = (coleccion: Collection<clienteT>) => {
     clientesCollection = coleccion
 }
-
-const esDuplicado = (error: unknown): boolean =>
-    error instanceof MongoServerError && error.code === 11000
 
 const validarCliente = (body: Record<string, unknown>): string | null => {
     if (typeof body.nombre !== "string" || !body.nombre.trim()) {
@@ -26,7 +23,7 @@ const validarCliente = (body: Record<string, unknown>): string | null => {
     return null
 }
 
-export const crearCliente = async (req: Request, res: Response): Promise<void> => {
+export const crearCliente = async (req: Request, res: Response) => {
     const errorValidacion = validarCliente(req.body)
     if (errorValidacion) {
         res.status(400).json({ error: errorValidacion })
@@ -41,18 +38,22 @@ export const crearCliente = async (req: Request, res: Response): Promise<void> =
     }
 
     try {
-        const resultado = await clientesCollection.insertOne(nuevoCliente)
-        res.status(201).json({ _id: resultado.insertedId, ...nuevoCliente })
-    } catch (error) {
-        if (esDuplicado(error)) {
+        const existente = await clientesCollection.findOne({
+            $or: [{ email: nuevoCliente.email }, { dni: nuevoCliente.dni }]
+        })
+        if (existente) {
             res.status(409).json({ error: "Ya existe un cliente con ese email o DNI" })
             return
         }
+
+        const resultado = await clientesCollection.insertOne(nuevoCliente)
+        res.status(201).json({ _id: resultado.insertedId, ...nuevoCliente })
+    } catch {
         res.status(500).json({ error: "Error al crear el cliente" })
     }
 }
 
-export const getClientes = async (req: Request, res: Response): Promise<void> => {
+export const getClientes = async (req: Request, res: Response) => {
     const paginaSolicitada = typeof req.query.pagina === "string" ? Number(req.query.pagina) : 1
     const limiteSolicitado = typeof req.query.limite === "string" ? Number(req.query.limite) : 20
     const pagina = Number.isSafeInteger(paginaSolicitada) && paginaSolicitada > 0
@@ -75,7 +76,7 @@ export const getClientes = async (req: Request, res: Response): Promise<void> =>
     }
 }
 
-export const getClientesWithId = async (req: Request, res: Response): Promise<void> => {
+export const getClientesWithId = async (req: Request, res: Response) => {
     const id = String(req.params.id)
     if (!ObjectId.isValid(id)) {
         res.status(400).json({ error: "ID no válido" })
@@ -97,7 +98,7 @@ export const getClientesWithId = async (req: Request, res: Response): Promise<vo
     }
 }
 
-export const changeCliente = async (req: Request, res: Response): Promise<void> => {
+export const changeCliente = async (req: Request, res: Response) => {
     const id = String(req.params.id)
     if (!ObjectId.isValid(id)) {
         res.status(400).json({ error: "ID no válido" })
@@ -132,6 +133,15 @@ export const changeCliente = async (req: Request, res: Response): Promise<void> 
             return
         }
 
+        const emailEnUso = await clientesCollection.findOne({
+            email: (datos.email as string).trim().toLowerCase(),
+            _id: { $ne: new ObjectId(id) }
+        })
+        if (emailEnUso) {
+            res.status(409).json({ error: "Ya existe un cliente con ese email" })
+            return
+        }
+
         await clientesCollection.updateOne(
             { _id: new ObjectId(id) },
             { $set: {
@@ -144,11 +154,7 @@ export const changeCliente = async (req: Request, res: Response): Promise<void> 
             nombre: (datos.nombre as string).trim(),
             email: (datos.email as string).trim().toLowerCase()
         })
-    } catch (error) {
-        if (esDuplicado(error)) {
-            res.status(409).json({ error: "Ya existe un cliente con ese email" })
-            return
-        }
+    } catch {
         res.status(500).json({ error: "Error al actualizar el cliente" })
     }
 }

@@ -1,12 +1,11 @@
-import express from "express"
+import { Router } from "express"
 import { changeCliente, crearCliente, getClientes, getClientesWithId } from "../controllers/clientes.controllers.js"
 
-const clientesRoutes = express.Router()
+const router = Router()
 
-clientesRoutes.post("/", crearCliente)
-clientesRoutes.get("/", getClientes)
-clientesRoutes.get("/:id", getClientesWithId)
-clientesRoutes.patch("/:id", changeCliente)
-clientesRoutes.put("/:id", changeCliente)
+router.post("/", crearCliente)
+router.get("/", getClientes)
+router.get("/:id", getClientesWithId)
+router.patch("/:id", changeCliente)
 
-export default clientesRoutes
+export default router
