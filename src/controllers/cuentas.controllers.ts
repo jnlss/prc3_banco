@@ -116,7 +116,7 @@ const movimiento = (
     ...(transferenciaId ? { transferenciaId } : {})
 })
 
-export const altaCuenta = async (req: Request, res: Response): Promise<void> => {
+export const altaCuenta = async (req: Request, res: Response) => {
     if (typeof req.body.clienteId !== "string" ||
         (req.body.tipo !== "corriente" && req.body.tipo !== "ahorro")) {
         res.status(400).json({ error: "Se requieren clienteId y tipo 'corriente' o 'ahorro'" })
@@ -193,7 +193,7 @@ export const altaCuenta = async (req: Request, res: Response): Promise<void> => 
     }
 }
 
-export const listarCuentas = async (req: Request, res: Response): Promise<void> => {
+export const listarCuentas = async (req: Request, res: Response) => {
     const { pagina, limite, skip } = paginacion(req)
     const filtro: Filter<cuentaT> = {}
     for (const campo of ["clienteId", "tipo", "estado"] as const) {
@@ -214,7 +214,7 @@ export const listarCuentas = async (req: Request, res: Response): Promise<void> 
     }
 }
 
-export const obtenerCuenta = async (req: Request, res: Response): Promise<void> => {
+export const obtenerCuenta = async (req: Request, res: Response) => {
     const id = String(req.params.id)
     if (!ObjectId.isValid(id)) {
         res.status(400).json({ error: "ID de cuenta no válido" })
@@ -242,7 +242,7 @@ export const obtenerCuenta = async (req: Request, res: Response): Promise<void> 
     }
 }
 
-export const cambiarEstadoCuenta = async (req: Request, res: Response): Promise<void> => {
+export const cambiarEstadoCuenta = async (req: Request, res: Response) => {
     const id = String(req.params.id)
     if (!ObjectId.isValid(id)) {
         res.status(400).json({ error: "ID de cuenta no válido" })
@@ -404,13 +404,13 @@ const operarCuenta = async (
     }
 }
 
-export const ingresar = (req: Request, res: Response): Promise<void> =>
+export const ingresar = (req: Request, res: Response) =>
     operarCuenta(req, res, "ingreso")
 
-export const retirar = (req: Request, res: Response): Promise<void> =>
+export const retirar = (req: Request, res: Response) =>
     operarCuenta(req, res, "retirada")
 
-export const transferir = async (req: Request, res: Response): Promise<void> => {
+export const transferir = async (req: Request, res: Response) => {
     if (!movimientosCollection) {
         res.status(500).json({ error: "La colección de movimientos no está configurada" })
         return
@@ -586,7 +586,7 @@ const fechaValida = (valor: string): boolean => {
     return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor
 }
 
-export const listarMovimientosCuenta = async (req: Request, res: Response): Promise<void> => {
+export const listarMovimientosCuenta = async (req: Request, res: Response) => {
     const id = String(req.params.id)
     if (!ObjectId.isValid(id)) {
         res.status(400).json({ error: "ID de cuenta no válido" })

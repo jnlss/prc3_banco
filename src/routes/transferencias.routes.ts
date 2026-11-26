@@ -1,8 +1,8 @@
-import express from "express"
+import { Router } from "express"
 import { transferir } from "../controllers/cuentas.controllers.js"
 
-const transferenciasRoutes = express.Router()
+const router = Router()
 
-transferenciasRoutes.post("/", transferir)
+router.post("/", transferir)
 
-export default transferenciasRoutes
+export default router

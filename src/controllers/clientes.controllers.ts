@@ -9,7 +9,7 @@ export const configCollection = (coleccion: Collection<clienteT>) => {
     clientesCollection = coleccion
 }
 
-const validarCliente = (body: Record<string, unknown>): string | null => {
+const validarCliente = (body: Record<string, unknown>) => {
     if (typeof body.nombre !== "string" || !body.nombre.trim()) {
         return "El nombre es obligatorio"
     }
